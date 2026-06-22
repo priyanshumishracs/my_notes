@@ -567,3 +567,198 @@ docker system prune -a
 
 > Docker is an open-source containerization platform that packages applications and their dependencies into lightweight, portable containers, enabling consistent deployment across development, testing, and production environments.
 
+
+## Multi-Stage Builds in Python
+
+### Python Is an Interpreted Language, So Why Use Multi-Stage Builds?
+
+Python applications do not require a compilation step like Java, Go, or C++. However, many Python packages depend on native C/C++ libraries that must be compiled during installation.
+
+Examples of build-time dependencies:
+
+* gcc
+* g++
+* make
+* build-essential
+* python-dev
+* libpq-dev
+
+These tools are required only while installing certain packages and are not needed when the application is running.
+
+### What Are Build-Time and Runtime Dependencies?
+
+**Build-Time Dependencies**
+
+* Required during application setup or package installation.
+* Used to compile libraries or prepare artifacts.
+* Not needed after installation is complete.
+
+Examples:
+
+* gcc
+* build-essential
+* libpq-dev
+* Maven
+* Node.js (for React build)
+
+**Runtime Dependencies**
+
+* Required when the application is running.
+* Included in the final production image.
+
+Examples:
+
+* Python Interpreter
+* Flask
+* psycopg2
+* Application Code
+
+---
+
+### Real Example: Flask + PostgreSQL
+
+Requirements:
+
+```text
+flask
+psycopg2
+```
+
+To install psycopg2, Linux may require:
+
+```bash
+apt-get install build-essential libpq-dev
+```
+
+During installation:
+
+```text
+gcc → compiles psycopg2 source code
+↓
+compiled library is created
+↓
+pip installs the library
+```
+
+After installation:
+
+```text
+Application only needs:
+Python + Flask + psycopg2
+```
+
+The compiler is no longer needed.
+
+---
+
+### Without Multi-Stage Build
+
+Final Image Contains:
+
+```text
+Python
+Flask
+psycopg2
+gcc
+g++
+make
+build-essential
+libpq-dev
+```
+
+Problem:
+
+* Larger image size
+* More security risks
+* Unnecessary tools in production
+
+---
+
+### With Multi-Stage Build
+
+Build Stage Contains:
+
+```text
+Python
+Flask
+psycopg2
+gcc
+g++
+make
+build-essential
+libpq-dev
+```
+
+Runtime Stage Contains:
+
+```text
+Python
+Flask
+psycopg2
+Application Code
+```
+
+Excluded from Final Image:
+
+```text
+gcc
+g++
+make
+build-essential
+libpq-dev
+```
+
+Result:
+
+* Smaller image
+* Faster deployment
+* Better security
+
+---
+
+### House Construction Analogy
+
+Think of building a house:
+
+**Build Stage**
+
+* Cement mixer
+* Drilling machine
+* Construction tools
+* Workers
+
+These are needed while building the house.
+
+**Runtime Stage**
+
+* Finished house
+* Furniture
+* Electricity
+
+Once the house is ready, the construction tools are removed.
+
+Similarly:
+
+```text
+Build Tools (gcc, make) = Construction Tools
+Application + Libraries = Finished House
+```
+
+---
+
+### Benefits of Separating Build and Runtime Stages
+
+| Benefit                | Description                               |
+| ---------------------- | ----------------------------------------- |
+| Smaller Images         | Removes unnecessary build tools           |
+| Better Security        | No compilers available in production      |
+| Faster Deployments     | Less data to pull and transfer            |
+| Reduced Attack Surface | Fewer packages mean fewer vulnerabilities |
+| Cleaner Containers     | Only runtime dependencies are included    |
+
+---
+
+### Interview Answer
+
+Even though Python is an interpreted language, multi-stage builds are useful because some Python packages require build tools such as gcc and build-essential during installation. Multi-stage builds keep these build-time dependencies out of the final image, resulting in smaller, more secure, and production-ready containers.
+
